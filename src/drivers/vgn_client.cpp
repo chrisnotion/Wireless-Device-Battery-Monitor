@@ -247,8 +247,13 @@ void PollVgnClient(PollContext& ctx) {
             DeviceStatus s;
             s.key = std::wstring(L"vgn:") + Hex4(vid) + L":" + Hex4(pid) + L":"
                     + Vgn::FamilyKey(e->family);
-            s.name = KindName(*e, HidProduct(*c));
-            s.kind = KindOf(*e);
+            const bool isTjxMouse = vid == 0xA8A5 && pid == 0x2255 &&
+                                    !ctx.Find(vid, pid, [](const HidColl& col) {
+                                        return col.page() == 0x0001 && col.usage() == 0x0002;
+                                    }).empty();
+            std::wstring prod = HidProduct(*c);
+            s.name = isTjxMouse && (prod.empty() || prod == L"USB Receiver") ? L"Taidu TSG809" : KindName(*e, prod);
+            s.kind = isTjxMouse ? DeviceKind::Mouse : KindOf(*e);
             s.via = e->receiver ? L"2.4 GHz receiver" : (r.wired ? L"USB cable" : L"USB");
             s.percent = r.percent;
             s.charging = r.charging;
